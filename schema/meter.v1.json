@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rynaro/eidolons-ecm/blob/v0.1.0/schema/meter.v1.json",
+  "title": "ECM meter sidecar v1",
+  "description": "Vendorable JSON Schema for the `meter.json` sidecar (ECM spec §3.1) — the deterministic, sidecar-on-disk context-telemetry artifact the kernel refreshes at hook firings. The zone enum and the estimation-source ladder are ECM-OWNED vocabulary. The zone-vs-utilization consistency rule (±1 band) is a conformance-checker rule (C2), not a schema rule.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ecm_version",
+    "utilization",
+    "zone",
+    "estimate_source",
+    "compaction_count",
+    "budget",
+    "updated_at"
+  ],
+  "properties": {
+    "ecm_version": {
+      "type": "string",
+      "description": "The ECM version this meter targets (MAJOR.MINOR, optionally full SemVer).",
+      "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "OPTIONAL. Host session id, or a kernel-derived id when the host exposes none."
+    },
+    "window_tokens": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "OPTIONAL. The context-window size in tokens, when known."
+    },
+    "used_tokens_est": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "OPTIONAL. Estimated tokens consumed."
+    },
+    "utilization": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Fraction of the window used, in [0, 1]. The single signal that drives the zone ladder."
+    },
+    "estimate_source": {
+      "type": "string",
+      "enum": ["host", "transcript_heuristic", "unknown"],
+      "description": "ECM-OWNED estimation ladder (D1, three rungs): host telemetry -> transcript bytes/4 -> unknown. A tokenizer container is never a rung."
+    },
+    "zone": {
+      "type": "string",
+      "enum": ["green", "amber", "red", "critical", "unknown"],
+      "description": "ECM-OWNED zone. Consistency with utilization vs thresholds is enforced by the conformance checker (C2, ±1 band). `unknown` maps to `continue` (fail-open)."
+    },
+    "tool_result_share_est": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "OPTIONAL. Estimated share of the window occupied by tool results; drives the amber-zone prune rule (P5)."
+    },
+    "compaction_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of compactions in this session. Bounded by limits.compaction_depth_cap (spec §4.3; C6)."
+    },
+    "externalize_age_turns": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "OPTIONAL. Turns since the last externalization checkpoint."
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Session budget accounting. `ceiling_tokens: null` means no ceiling (rule P1 does not fire).",
+      "required": ["ceiling_tokens", "spent_tokens_est"],
+      "properties": {
+        "ceiling_tokens": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "The session ceiling; null = no ceiling."
+        },
+        "spent_tokens_est": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Estimated tokens spent against the ceiling."
+        }
+      }
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "ISO-8601 timestamp the meter was last refreshed."
+    }
+  }
+}

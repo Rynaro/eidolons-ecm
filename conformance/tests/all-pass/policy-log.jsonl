@@ -1,0 +1,2 @@
+{"ts":"2026-07-07T11:58:00Z","signals":{"zone":"red","utilization":0.77,"compaction_count":0,"tool_result_share_est":0.22},"rule":"P3","operation":"compact"}
+{"ts":"2026-07-07T12:00:00Z","signals":{"zone":"green","utilization":0.45,"compaction_count":1,"tool_result_share_est":0.22},"rule":"P7","operation":"continue"}

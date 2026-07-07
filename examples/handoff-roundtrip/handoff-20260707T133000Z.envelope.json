@@ -1,0 +1,42 @@
+{
+  "envelope_version": "1.0",
+  "message_id": "00000000-0000-4000-8000-0000000000e1",
+  "thread_id": "00000000-0000-4000-8000-0000000000e1",
+  "parent_id": null,
+  "from": {
+    "eidolon": "orchestrator",
+    "version": "1.0"
+  },
+  "to": {
+    "eidolon": "orchestrator",
+    "version": "1.0"
+  },
+  "performative": "INFORM",
+  "edge_origin": "roster",
+  "objective": "session_handoff brief for session N+1 (rule P4 handoff_fresh; depth cap reached).",
+  "artifact": {
+    "kind": "ecm/handoff-brief@0.1",
+    "schema_version": "0.1",
+    "path": "handoff-20260707T133000Z.md",
+    "sha256": "PARENT_FILLS_SHA256",
+    "size_bytes": "PARENT_FILLS_SIZE"
+  },
+  "context_delta": {
+    "token_budget": 1500,
+    "tokens_used": 380,
+    "input_handles": ["handoff-20260707T133000Z.md"],
+    "summary": "red-zone depth-cap handoff; refactor of `context status` mid-flight; two compactions already spent."
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "PARENT_FILLS_SHA256"
+  },
+  "trace": {
+    "ts": "2026-07-07T13:30:00Z",
+    "host": "claude-code",
+    "tier": "standard"
+  }
+}

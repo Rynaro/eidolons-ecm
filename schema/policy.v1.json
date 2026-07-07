@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rynaro/eidolons-ecm/blob/v0.1.0/schema/policy.v1.json",
+  "title": "ECM context-policy v1",
+  "description": "Vendorable JSON Schema for the ECM `context-policy.yaml` (the machine-readable form validates the equivalent JSON). The zone ladder, the closed operation set, the seven-rule decision table, and the default pin set are ECM-OWNED vocabulary (declared here). All referenced shapes (ECL performatives, CRYSTALIUM layers, host compaction surfaces) are REFERENCED by version elsewhere and MUST NOT be re-declared here. The 'consumers may extend, never shrink the default pin set' rule cannot be expressed portably in JSON Schema and is enforced by conformance/ecm-conformance.sh (C4), not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ecm_version",
+    "zones",
+    "limits",
+    "rules",
+    "operations"
+  ],
+  "properties": {
+    "ecm_version": {
+      "type": "string",
+      "description": "The ECM version this policy targets (MAJOR.MINOR, optionally full SemVer), matching the repo ECM_VERSION stamp.",
+      "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
+    },
+    "zones": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ECM-OWNED zone ladder (spec §3.1.3): green < amber <= amber-zone < red <= red-zone < critical <= critical-zone. The three numbers are the amber/red/critical band openings; amber < red < critical is enforced by the conformance checker (C3).",
+      "required": ["amber", "red", "critical"],
+      "properties": {
+        "amber": { "type": "number", "minimum": 0, "maximum": 1, "description": "Advisory degradation-onset boundary (default 0.50)." },
+        "red": { "type": "number", "minimum": 0, "maximum": 1, "description": "Mechanical compact-trigger boundary (default 0.75)." },
+        "critical": { "type": "number", "minimum": 0, "maximum": 1, "description": "Handoff-fresh floor; never wait for the host emergency-compact floor (default 0.90)." }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "ECM-OWNED mechanical limits.",
+      "required": ["compaction_depth_cap"],
+      "properties": {
+        "compaction_depth_cap": { "type": "integer", "minimum": 0, "maximum": 2, "description": "Max compactions per session (P0 #6). MUST be <= 2; beyond it, handoff-fresh only." },
+        "tool_result_share_prune": { "type": "number", "minimum": 0, "maximum": 1, "description": "Amber-zone prune trigger (default 0.40)." },
+        "prompt_path_ms": { "type": "integer", "minimum": 0, "description": "Kernel budget per hook firing (default 300)." },
+        "memory_timeout_ms": { "type": "integer", "minimum": 0, "description": "Memory-call timeout; on expiry -> skip, never block (default 1500)." },
+        "handoff_brief_target_tokens": { "type": "integer", "minimum": 0, "description": "ADVISORY composition target for the handoff brief; the composer never truncates (D4). Default 1500." },
+        "handoff_digest_max_tokens": { "type": "integer", "minimum": 0, "description": "Hard bound on the SessionStart-injected handoff digest only (D4). Default 200." },
+        "injected_artifact_max_tokens": { "type": "integer", "minimum": 0, "description": "Cache-discipline C-4 bound on the per-prompt volatile tail. Default 200." }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "ECM-OWNED decision table (spec §4). First matching rule wins; the checker (C3) requires all of P1..P7 present.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "when", "operation"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^P[0-9]+$", "description": "Rule id (P1..P7)." },
+          "when": { "type": "object", "description": "Conjunction of observable-signal predicates evaluated against meter.json. Referenced signal names are ECM-owned; no LLM predicate is permitted." },
+          "operation": {
+            "type": "string",
+            "enum": ["continue", "externalize", "prune_tool_results", "compact", "handoff_fresh", "wrap_up"],
+            "description": "The closed operation set (spec §4.2)."
+          }
+        }
+      }
+    },
+    "operations": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The step recipe for each operation in the closed set. Steps NAME memory/host actions (plan_checkpoint, host_compact, ingest, ...) and REFERENCE them; ECM does not re-declare a CRYSTALIUM primitive or a host compaction routine.",
+      "properties": {
+        "continue": { "type": "object" },
+        "externalize": { "type": "object" },
+        "prune_tool_results": { "type": "object" },
+        "compact": { "type": "object" },
+        "handoff_fresh": { "type": "object" },
+        "wrap_up": { "type": "object" }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "description": "OPTIONAL inline pin set (spec §3.2.1). Pins MAY instead live in a sibling `pins.yaml` (as the nexus ships `roster/pins.yaml`), so this block is not required in the policy. Items MAY be plain-string ids or {id, why} objects. Consumers may APPEND (via a consumer manifest's context.pins_extra), never shrink the set below the six defaults; the never-shrink rule is a conformance-checker rule (C4), not a schema rule.",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          { "type": "string", "minLength": 1, "description": "Pin id (plain-string form)." },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "why": { "type": "string", "description": "Human rationale for the pin." }
+            }
+          }
+        ]
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "OPTIONAL. Paths of the append-only audit + telemetry sidecars.",
+      "properties": {
+        "policy_log": { "type": "string" },
+        "meter": { "type": "string" },
+        "handoff_glob": { "type": "string" },
+        "budget_ledger": { "type": "string" }
+      }
+    },
+    "subagents": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. Subagent context economics (D3): own meter per subagent session; shared append-only budget ledger; handoff_fresh/wrap_up remap to finish_and_return.",
+      "properties": {
+        "meter": { "type": "string", "enum": ["own", "shared"], "description": "Each subagent session gets its OWN meter (D3)." },
+        "budget": { "type": "string", "enum": ["shared_ledger", "own"], "description": "All sessions append to one shared budget ledger (D3)." },
+        "operation_remap": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Subagent verdict remaps: handoff_fresh/wrap_up -> finish_and_return (subagents cannot spawn successors)."
+        }
+      }
+    }
+  }
+}

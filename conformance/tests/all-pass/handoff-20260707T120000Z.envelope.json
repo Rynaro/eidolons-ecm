@@ -1,0 +1,42 @@
+{
+  "envelope_version": "1.0",
+  "message_id": "00000000-0000-4000-8000-0000000000a1",
+  "thread_id": "00000000-0000-4000-8000-0000000000a1",
+  "parent_id": null,
+  "from": {
+    "eidolon": "orchestrator",
+    "version": "1.0"
+  },
+  "to": {
+    "eidolon": "orchestrator",
+    "version": "1.0"
+  },
+  "performative": "INFORM",
+  "edge_origin": "roster",
+  "objective": "session_handoff brief for the successor session (externalize-before-compact bracket).",
+  "artifact": {
+    "kind": "ecm/handoff-brief@0.1",
+    "schema_version": "0.1",
+    "path": "handoff-20260707T120000Z.md",
+    "sha256": "PARENT_FILLS_SHA256",
+    "size_bytes": "PARENT_FILLS_SIZE"
+  },
+  "context_delta": {
+    "token_budget": 1500,
+    "tokens_used": 220,
+    "input_handles": ["handoff-20260707T120000Z.md"],
+    "summary": "green-zone compact bracket; nothing pending; successor continues."
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "PARENT_FILLS_SHA256"
+  },
+  "trace": {
+    "ts": "2026-07-07T12:00:00Z",
+    "host": "claude-code",
+    "tier": "standard"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "ecm_version": "0.1",
+  "session_id": "sess-bad-envelope-0001",
+  "window_tokens": 200000,
+  "used_tokens_est": 184000,
+  "utilization": 0.92,
+  "estimate_source": "host",
+  "zone": "critical",
+  "tool_result_share_est": 0.28,
+  "compaction_count": 0,
+  "externalize_age_turns": 3,
+  "budget": { "ceiling_tokens": null, "spent_tokens_est": 184000 },
+  "updated_at": "2026-07-07T12:07:00Z"
+}

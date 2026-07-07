@@ -1,0 +1,14 @@
+{
+  "ecm_version": "0.1",
+  "session_id": "sess-shrunk-pins-0001",
+  "window_tokens": 200000,
+  "used_tokens_est": 80000,
+  "utilization": 0.40,
+  "estimate_source": "host",
+  "zone": "green",
+  "tool_result_share_est": 0.15,
+  "compaction_count": 0,
+  "externalize_age_turns": 1,
+  "budget": { "ceiling_tokens": null, "spent_tokens_est": 80000 },
+  "updated_at": "2026-07-07T12:09:00Z"
+}

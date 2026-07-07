@@ -1,0 +1,184 @@
+# Run the ECM mechanical gates on every push and PR.
+#
+# This workflow makes the eidolons-ecm repo self-defending: the conformance
+# checker is exercised, fail-closed, on a matrix that includes macos-latest so
+# the bash-3.2 constraint is proven against a real bash 3.2 (the macOS system
+# shell) — mirroring how the nexus `cli-tests` job catches bash-3.2 regressions.
+name: conformance
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gates:
+    name: ECM gates (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      # jq and shellcheck are preinstalled on GitHub's ubuntu and macos
+      # runners; install only if absent so the workflow is robust to image
+      # changes. apt on ubuntu, brew on macos.
+      - name: Ensure jq + shellcheck present
+        shell: bash
+        run: |
+          install_pkg() {
+            pkg="$1"
+            if command -v "$pkg" >/dev/null 2>&1; then
+              echo "$pkg: already present ($("$pkg" --version 2>&1 | head -1))"
+              return 0
+            fi
+            echo "$pkg: not found, installing"
+            case "${{ matrix.os }}" in
+              ubuntu-*) sudo apt-get update -qq && sudo apt-get install -y "$pkg" ;;
+              macos-*)  brew install "$pkg" ;;
+              *)        echo "unknown OS, cannot install $pkg" >&2; exit 1 ;;
+            esac
+          }
+          install_pkg jq
+          install_pkg shellcheck
+
+      # On macos-latest the system /bin/bash is genuinely 3.2 — run the checker
+      # through it on the macos leg so CI proves real bash-3.2 compatibility,
+      # not just "works on whatever bash 5 the runner ships".
+      - name: Record the bash used to drive the checker
+        id: pickbash
+        shell: bash
+        run: |
+          case "${{ matrix.os }}" in
+            macos-*) checker_bash=/bin/bash ;;
+            *)       checker_bash="$(command -v bash)" ;;
+          esac
+          echo "checker_bash=$checker_bash" >> "$GITHUB_OUTPUT"
+          echo "Driving the ECM checker with: $checker_bash"
+          "$checker_bash" --version | head -1
+
+      # G1 — the vendorable schemas are themselves valid JSON.
+      - name: G1 — schemas are valid JSON
+        shell: bash
+        run: |
+          jq empty schema/policy.v1.json
+          jq empty schema/meter.v1.json
+          echo "G1 ok: schema/*.v1.json are valid JSON"
+
+      # G2 — the checker is bash 3.2 compatible: shellcheck clean at error
+      # severity AND no bash-4-only constructs. shellcheck -S error skips
+      # warning-level findings, so the grep gate is not redundant — it catches
+      # the bash-4 constructs shellcheck would only warn about.
+      - name: G2 — checker is bash 3.2 (shellcheck + grep gate)
+        shell: bash
+        run: |
+          shellcheck -S error conformance/ecm-conformance.sh
+          echo "G2 ok: shellcheck -S error clean"
+          if grep -nE 'declare -A|\$\{[A-Za-z_][A-Za-z0-9_]*,,|\$\{[A-Za-z_][A-Za-z0-9_]*\^\^|readarray|mapfile|&>>' conformance/ecm-conformance.sh; then
+            echo "G2 FAIL: bash-4-only construct found in conformance/ecm-conformance.sh" >&2
+            exit 1
+          fi
+          echo "G2 ok: no bash-4-only constructs"
+
+      # G3 (offline) — the checker makes no network calls. A grep gate for
+      # curl/wget/nc keeps the checker hermetic; a network dependency would
+      # break determinism and the no-network P0.
+      - name: G3 — checker is offline (no curl/wget/nc)
+        shell: bash
+        run: |
+          if grep -nE '\b(curl|wget|nc)\b' conformance/ecm-conformance.sh; then
+            echo "G3 FAIL: network tool referenced in conformance/ecm-conformance.sh" >&2
+            exit 1
+          fi
+          echo "G3 ok: no curl/wget/nc in the checker"
+
+      # G4 — the all-pass fixture conforms in block mode (exit 0).
+      - name: G4 — all-pass fixture conforms (block, exit 0)
+        shell: bash
+        env:
+          CHECKER_BASH: ${{ steps.pickbash.outputs.checker_bash }}
+        run: |
+          ec=0
+          "$CHECKER_BASH" conformance/ecm-conformance.sh conformance/tests/all-pass/ --mode block || ec=$?
+          if [ "$ec" -ne 0 ]; then
+            echo "G4 FAIL: conformance/tests/all-pass/ should conform (block) but exited $ec (expected 0)" >&2
+            exit 1
+          fi
+          echo "G4 ok: conformance/tests/all-pass/ exits 0"
+
+      # G5 — the RED gates. Each violating fixture MUST block (exit 3) in block
+      # mode; the job FAILS if the checker does NOT block. This proves the
+      # enforcement still fires (not a vacuous re-run): the CI is RED unless the
+      # checker actively rejects each violation.
+      - name: G5 — violating fixtures are blocked (exit 3)
+        shell: bash
+        env:
+          CHECKER_BASH: ${{ steps.pickbash.outputs.checker_bash }}
+        run: |
+          rc=0
+          for fx in bad-zone shrunk-pins depth-cap-exceeded bad-envelope-performative missing-sidecar; do
+            ec=0
+            "$CHECKER_BASH" conformance/ecm-conformance.sh "conformance/tests/$fx/" --mode block || ec=$?
+            if [ "$ec" -ne 3 ]; then
+              echo "RED-GATE FAIL: conformance/tests/$fx/ should BLOCK (exit 3) but exited $ec" >&2
+              rc=1
+            else
+              echo "ok: conformance/tests/$fx/ correctly blocked (exit 3)"
+            fi
+          done
+          exit "$rc"
+
+      # G6 — the same violating fixtures must NOT block under --mode warn (the
+      # advisory default): they exit 0 while still reporting the violation. This
+      # proves warn/block are distinct and warn is fail-open.
+      - name: G6 — warn mode never blocks (exit 0)
+        shell: bash
+        env:
+          CHECKER_BASH: ${{ steps.pickbash.outputs.checker_bash }}
+        run: |
+          rc=0
+          for fx in bad-zone shrunk-pins depth-cap-exceeded bad-envelope-performative missing-sidecar; do
+            ec=0
+            "$CHECKER_BASH" conformance/ecm-conformance.sh "conformance/tests/$fx/" --mode warn >/dev/null 2>&1 || ec=$?
+            if [ "$ec" -ne 0 ]; then
+              echo "WARN-MODE FAIL: conformance/tests/$fx/ should NOT block in warn mode but exited $ec (expected 0)" >&2
+              rc=1
+            else
+              echo "ok: conformance/tests/$fx/ warn-mode exits 0"
+            fi
+          done
+          exit "$rc"
+
+      # G7 — the worked example conforms in block mode (exit 0).
+      - name: G7 — worked example conforms (block, exit 0)
+        shell: bash
+        env:
+          CHECKER_BASH: ${{ steps.pickbash.outputs.checker_bash }}
+        run: |
+          ec=0
+          "$CHECKER_BASH" conformance/ecm-conformance.sh examples/handoff-roundtrip/ --mode block || ec=$?
+          if [ "$ec" -ne 0 ]; then
+            echo "G7 FAIL: examples/handoff-roundtrip/ should conform (block) but exited $ec (expected 0)" >&2
+            exit 1
+          fi
+          echo "G7 ok: examples/handoff-roundtrip/ exits 0"
+
+      # G8 (determinism) — two --json runs on the all-pass fixture produce
+      # byte-identical stdout. Non-determinism (timestamps, unsorted output)
+      # would make the JSON summary unstable for downstream consumers.
+      - name: G8 — checker --json is deterministic (byte-identical)
+        shell: bash
+        env:
+          CHECKER_BASH: ${{ steps.pickbash.outputs.checker_bash }}
+        run: |
+          "$CHECKER_BASH" conformance/ecm-conformance.sh conformance/tests/all-pass/ --mode block --json 2>/dev/null > run1.json || true
+          "$CHECKER_BASH" conformance/ecm-conformance.sh conformance/tests/all-pass/ --mode block --json 2>/dev/null > run2.json || true
+          if ! cmp -s run1.json run2.json; then
+            echo "G8 FAIL: --json stdout is not byte-identical across runs" >&2
+            diff run1.json run2.json >&2 || true
+            rm -f run1.json run2.json
+            exit 1
+          fi
+          rm -f run1.json run2.json
+          echo "G8 ok: --json stdout is byte-identical across two runs"

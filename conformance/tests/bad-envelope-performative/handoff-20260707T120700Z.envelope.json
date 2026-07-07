@@ -1,0 +1,42 @@
+{
+  "envelope_version": "1.0",
+  "message_id": "00000000-0000-4000-8000-0000000000b2",
+  "thread_id": "00000000-0000-4000-8000-0000000000b2",
+  "parent_id": null,
+  "from": {
+    "eidolon": "orchestrator",
+    "version": "1.0"
+  },
+  "to": {
+    "eidolon": "orchestrator",
+    "version": "1.0"
+  },
+  "performative": "HANDOFF",
+  "edge_origin": "roster",
+  "objective": "INVALID: 'HANDOFF' is not one of ECL's closed ten performatives — a handoff brief must ride INFORM.",
+  "artifact": {
+    "kind": "ecm/handoff-brief@0.1",
+    "schema_version": "0.1",
+    "path": "handoff-20260707T120700Z.md",
+    "sha256": "PARENT_FILLS_SHA256",
+    "size_bytes": "PARENT_FILLS_SIZE"
+  },
+  "context_delta": {
+    "token_budget": 1500,
+    "tokens_used": 90,
+    "input_handles": ["handoff-20260707T120700Z.md"],
+    "summary": "critical-zone handoff; the performative is deliberately wrong for this fixture."
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "PARENT_FILLS_SHA256"
+  },
+  "trace": {
+    "ts": "2026-07-07T12:07:00Z",
+    "host": "claude-code",
+    "tier": "standard"
+  }
+}

@@ -1,0 +1,16 @@
+# SHRUNK pin set — this fixture deliberately drops `esl_enforcement_mode` from
+# the mandatory default six. C4 MUST block: the pin set may be appended to,
+# never shrunk below the nexus defaults (spec §3.2.1).
+schema_version: 1
+
+pins:
+  - id: cortex_routing_digest
+    why: "Routing dies silently without it."
+  - id: active_eidolon_refusal_table
+    why: "Lossy ops drop instructions first (ACL 2026 pitfall class)."
+  - id: crystalium_trust_tier_map
+    why: "Tier confusion after compaction = quarantine bypass."
+  - id: active_plan_step_and_criteria_sha256
+    why: "A criteria freeze is meaningless if the SHA doesn't survive."
+  - id: session_budget_and_compaction_count
+    why: "The policy's own inputs must survive the operations they trigger."

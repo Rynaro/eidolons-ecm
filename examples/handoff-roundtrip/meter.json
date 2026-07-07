@@ -1,0 +1,14 @@
+{
+  "ecm_version": "0.1",
+  "session_id": "sess-roundtrip-N",
+  "window_tokens": 200000,
+  "used_tokens_est": 156000,
+  "utilization": 0.78,
+  "estimate_source": "host",
+  "zone": "red",
+  "tool_result_share_est": 0.24,
+  "compaction_count": 2,
+  "externalize_age_turns": 0,
+  "budget": { "ceiling_tokens": null, "spent_tokens_est": 156000 },
+  "updated_at": "2026-07-07T13:30:00Z"
+}

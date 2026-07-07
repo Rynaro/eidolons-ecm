@@ -1,0 +1,17 @@
+# ECM v0.1 default pin set — what MUST survive every lossy operation.
+# Consumers may APPEND (context.pins_extra), never shrink below these six.
+schema_version: 1
+
+pins:
+  - id: cortex_routing_digest
+    why: "Routing dies silently without it."
+  - id: active_eidolon_refusal_table
+    why: "Lossy ops drop instructions first (ACL 2026 pitfall class)."
+  - id: esl_enforcement_mode
+    why: "Advisory-vs-block posture must not flip mid-session."
+  - id: crystalium_trust_tier_map
+    why: "Tier confusion after compaction = quarantine bypass."
+  - id: active_plan_step_and_criteria_sha256
+    why: "A criteria freeze is meaningless if the SHA doesn't survive."
+  - id: session_budget_and_compaction_count
+    why: "The policy's own inputs must survive the operations they trigger."
